@@ -83,26 +83,20 @@ function initEditor(editor) {
 		view: { classes: MARKER },
 	});
 
-	const insert = () => {
-		model.change(writer => {
-			const attrs = model.document.selection.getAttributes();
-			model.insertContent(writer.createText(SHY, attrs));
-		});
-		editor.editing.view.focus();
-	};
-
 	editor.editing.view.document.on(
 		'keydown',
 		(evt, data) => {
 			if (!isShyShortcut(data.domEvent)) return;
 			data.preventDefault();
 			evt.stop();
-			insert();
+
+			model.change(writer => {
+				const attrs = model.document.selection.getAttributes();
+				model.insertContent(writer.createText(SHY, attrs));
+			});
 		},
 		{ priority: 'high' },
 	);
-
-	addToolbarButton(editor, insert);
 
 	model.document.on('change:data', () => syncMarkers(editor));
 	syncMarkers(editor);
@@ -144,45 +138,6 @@ function syncMarkers(editor) {
 			});
 		});
 	});
-}
-
-// the toolbar is built before we get the editor, so we create the button
-// with the class of an existing plain button
-function addToolbarButton(editor, insert) {
-	try {
-		const toolbar = editor.ui.view.toolbar;
-		if (!toolbar) return;
-
-		const Button = findButtonClass(toolbar.items);
-		if (!Button) return;
-
-		const button = new Button(editor.locale);
-		button.set({
-			label: '-',
-			withText: true,
-			tooltip: 'Soft hyphen (Ctrl+Shift+-)',
-			class: 'mle-shy-button',
-		});
-		button.on('execute', insert);
-		toolbar.items.add(button);
-	} catch (e) {
-		console.warn('meierlabs-extensions: no soft hyphen button', e);
-	}
-}
-
-function findButtonClass(items) {
-	for (const item of items) {
-		// plain buttons have isToggleable and no panel or arrow
-		if (
-			item.isToggleable !== undefined &&
-			item.withKeystroke !== undefined &&
-			!item.arrowView &&
-			!item.actionView
-		) {
-			return item.constructor;
-		}
-	}
-	return null;
 }
 
 // plain text inputs
