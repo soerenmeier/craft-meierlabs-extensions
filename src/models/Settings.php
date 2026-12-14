@@ -10,11 +10,12 @@ class Settings extends Model
 	public $ckeFontSizes = false;
 	public $linkFieldCompact = false;
 	public $ungroupMatrixButtons = false;
+	public $softHyphens = false;
 
 	public function defineRules(): array
 	{
 		return [
-			[['ckeHiddenList', 'ckeFontSizes', 'linkFieldCompact', 'ungroupMatrixButtons'], 'boolean']
+			[['ckeHiddenList', 'ckeFontSizes', 'linkFieldCompact', 'ungroupMatrixButtons', 'softHyphens'], 'boolean']
 		];
 	}
 }

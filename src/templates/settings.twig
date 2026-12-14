@@ -24,6 +24,13 @@
   on: settings.ungroupMatrixButtons
 }) }}
 
+{{ forms.lightswitchField({
+  label: 'Soft hyphens',
+  instructions: 'Ctrl+Shift+- (or the - button in CKEditor) inserts a soft hyphen in titles, plain text and CKEditor fields, existing ones get a pink marker while editing.',
+  name: 'softHyphens',
+  on: settings.softHyphens
+}) }}
+
 <div class="readable">
   <p><strong>Ungroup Matrix setup:</strong></p>
   <ul>

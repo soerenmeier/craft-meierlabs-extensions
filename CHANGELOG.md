@@ -1,5 +1,10 @@
 # Release Notes for Meier Labs Extensions
 
+## Unreleased
+
+- add the `softHyphens` setting: Ctrl+Shift+- inserts a soft hyphen in titles, plain text and CKEditor fields (CKEditor also gets a - toolbar button), and existing soft hyphens get a small pink mark under the line while editing. Only the plain U+00AD character is stored, the mark is never part of the value
+- with `softHyphens` on, slugs generated from a title ignore its soft hyphens (`donaudampf` instead of `donau-dampf`), in the CP and on save
+
 ## 1.3.0 - 2026-10-23
 
 - `mock-assets` generates image placeholders with GD in the size (at most 2400px) and format of each asset instead of downloading one 4000x4000 jpg, so layouts keep their aspect ratios and no download is needed; without GD (Imagick only) it downloads as before. Image kinds GD can't write (heic, tiff, bmp, ...) get jpg data under their own file name, as before

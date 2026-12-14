@@ -4,8 +4,10 @@ namespace soerenmeier\meierlabsextensions;
 
 use Craft;
 use yii\base\Event;
+use craft\base\Element;
 use craft\base\Model;
 use craft\base\Plugin;
+use craft\helpers\ElementHelper;
 use craft\web\View;
 use soerenmeier\meierlabsextensions\models\Settings;
 use soerenmeier\meierlabsextensions\services\ViteManifestService;
@@ -51,6 +53,7 @@ class MeierLabsExtensions extends Plugin
 					'ckeFontSizes' => (bool)$setts->ckeFontSizes,
 					'linkFieldCompact' => (bool)$setts->linkFieldCompact,
 					'ungroupMatrixButtons' => (bool)$setts->ungroupMatrixButtons,
+					'softHyphens' => (bool)$setts->softHyphens,
 				];
 
 				$view->registerJsVar('meierlabsExtensions', $settings, View::POS_HEAD);
@@ -59,6 +62,33 @@ class MeierLabsExtensions extends Plugin
 				$this->vite->register('src/main.js');
 			}
 		);
+
+		if ($this->getSettings()->softHyphens) {
+			// Craft splits words at a soft hyphen when it generates a slug
+			// from the title, so Donau\u{AD}dampf would get donau-dampf
+			Event::on(
+				Element::class,
+				Model::EVENT_AFTER_VALIDATE,
+				function (Event $event) {
+					$element = $event->sender;
+					$title = (string)$element->title;
+					if (!$element->slug || !str_contains($title, "\u{AD}")) {
+						return;
+					}
+
+					$language = $element->getSite()->language;
+					if ($element->slug !== ElementHelper::generateSlug($title, null, $language)) {
+						return;
+					}
+
+					$element->slug = ElementHelper::generateSlug(
+						str_replace("\u{AD}", '', $title),
+						null,
+						$language
+					);
+				}
+			);
+		}
 	}
 
 	protected function createSettingsModel(): ?Model
