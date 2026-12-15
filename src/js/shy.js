@@ -1,6 +1,7 @@
 // Soft hyphens (U+00AD) in titles, plain text and CKEditor fields:
-// Ctrl+Shift+- inserts one at the cursor and existing ones get a visible
-// marker while editing. The stored value is always the plain character.
+// Ctrl+Shift+- inserts one at the cursor, or removes the one next to the
+// cursor (or all in the selection), and existing ones get a visible marker
+// while editing. The stored value is always the plain character.
 
 const SHY = '\u00AD';
 const MARKER = 'mle-shy';
@@ -91,7 +92,15 @@ function initEditor(editor) {
 			evt.stop();
 
 			model.change(writer => {
-				const attrs = model.document.selection.getAttributes();
+				const selection = model.document.selection;
+				const found = shyRangesAround(model, selection);
+				if (found.length) {
+					// backwards, so the earlier ranges stay valid
+					found.reverse().forEach(r => writer.remove(r));
+					return;
+				}
+
+				const attrs = selection.getAttributes();
 				model.insertContent(writer.createText(SHY, attrs));
 			});
 		},
@@ -102,28 +111,55 @@ function initEditor(editor) {
 	syncMarkers(editor);
 }
 
+// the soft hyphens the shortcut removes: all in the selection, or the one
+// right before or else right after the cursor
+function shyRangesAround(model, selection) {
+	if (!selection.isCollapsed) {
+		return [...selection.getRanges()].flatMap(r => shyRanges(model, r));
+	}
+
+	const pos = selection.getFirstPosition();
+	const before = model.createRange(
+		pos.getShiftedBy(-Math.min(pos.offset, 1)),
+		pos,
+	);
+	const after = model.createRange(
+		pos,
+		pos.getShiftedBy(Math.min(pos.parent.maxOffset - pos.offset, 1)),
+	);
+	for (const range of [before, after]) {
+		const found = shyRanges(model, range);
+		if (found.length) return found;
+	}
+	return [];
+}
+
+function shyRanges(model, range) {
+	const ranges = [];
+	for (const item of range.getItems()) {
+		if (!item.is('$textProxy')) continue;
+
+		let idx = item.data.indexOf(SHY);
+		while (idx !== -1) {
+			const start = model.createPositionAt(
+				item.parent,
+				item.startOffset + idx,
+			);
+			ranges.push(model.createRange(start, start.getShiftedBy(1)));
+			idx = item.data.indexOf(SHY, idx + 1);
+		}
+	}
+	return ranges;
+}
+
 // a marker around every soft hyphen, shown as a highlight in the editing
 // view only, so nothing of it ends up in the data
 function syncMarkers(editor) {
 	const model = editor.model;
 
-	const ranges = [];
-	for (const root of model.document.getRoots()) {
-		const range = model.createRangeIn(root);
-		for (const item of range.getItems()) {
-			if (!item.is('$textProxy')) continue;
-
-			let idx = item.data.indexOf(SHY);
-			while (idx !== -1) {
-				const start = model.createPositionAt(
-					item.parent,
-					item.startOffset + idx,
-				);
-				ranges.push(model.createRange(start, start.getShiftedBy(1)));
-				idx = item.data.indexOf(SHY, idx + 1);
-			}
-		}
-	}
+	const ranges = [...model.document.getRoots()].flatMap(root =>
+		shyRanges(model, model.createRangeIn(root)),
+	);
 
 	const existing = [...model.markers.getMarkersGroup(MARKER)];
 	if (!ranges.length && !existing.length) return;
@@ -153,14 +189,28 @@ function onPlainKeydown(ev) {
 	ev.stopPropagation();
 
 	input.focus();
-	// insertText keeps the undo history of the input
-	if (!document.execCommand('insertText', false, SHY)) {
-		input.setRangeText(
-			SHY,
-			input.selectionStart,
-			input.selectionEnd,
-			'end',
-		);
+
+	let { selectionStart: start, selectionEnd: end, value } = input;
+	let text = SHY;
+	if (start !== end) {
+		const selected = value.slice(start, end);
+		if (selected.includes(SHY)) text = selected.replaceAll(SHY, '');
+	} else if (value[start - 1] === SHY) {
+		start--;
+		text = '';
+	} else if (value[end] === SHY) {
+		end++;
+		text = '';
+	}
+
+	input.setSelectionRange(start, end);
+	// insertText keeps the undo history of the input, an empty text
+	// deletes the selection
+	const ok = text
+		? document.execCommand('insertText', false, text)
+		: document.execCommand('delete');
+	if (!ok) {
+		input.setRangeText(text, start, end, 'end');
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 	}
 }

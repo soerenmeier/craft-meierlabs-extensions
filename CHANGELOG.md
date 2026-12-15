@@ -1,5 +1,9 @@
 # Release Notes for Meier Labs Extensions
 
+## Unreleased
+
+- Ctrl+Shift+- removes a soft hyphen again: the one right before or after the cursor, or all soft hyphens in the selection. Only where there is none it inserts one
+
 ## 1.4.0 - 2026-12-15
 
 - add the `softHyphens` setting: Ctrl+Shift+- inserts a soft hyphen in titles, plain text and CKEditor fields, and existing soft hyphens get a small pink mark under the line while editing. Only the plain U+00AD character is stored, the mark is never part of the value

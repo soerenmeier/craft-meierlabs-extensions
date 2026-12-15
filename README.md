@@ -10,7 +10,7 @@ Meier Labs Extensions is a small plugin containing little tweaks and extensions 
 - Allow to ungroup Matrix field buttons
 - Hide more ul and ol options in CKEditor
 - Set cke font-size to 16px
-- Soft hyphens: Ctrl+Shift+- inserts a soft hyphen in titles, plain text and CKEditor fields, existing ones get a small pink mark under the line while editing. The stored value is the plain U+00AD character, and slugs generated from a title ignore it
+- Soft hyphens: Ctrl+Shift+- inserts a soft hyphen in titles, plain text and CKEditor fields, pressed again next to one (or on a selection) it removes it again, existing ones get a small pink mark under the line while editing. The stored value is the plain U+00AD character, and slugs generated from a title ignore it
 
 ## Installation
 
