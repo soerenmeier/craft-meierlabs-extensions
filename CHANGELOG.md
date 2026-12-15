@@ -1,6 +1,6 @@
 # Release Notes for Meier Labs Extensions
 
-## Unreleased
+## 1.4.1 - 2026-12-15
 
 - Ctrl+Shift+- removes a soft hyphen again: the one right before or after the cursor, or all soft hyphens in the selection. Only where there is none it inserts one
 
