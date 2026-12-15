@@ -2,7 +2,7 @@
 // Ctrl+Shift+- inserts one at the cursor and existing ones get a visible
 // marker while editing. The stored value is always the plain character.
 
-const SHY = '­';
+const SHY = '\u00AD';
 const MARKER = 'mle-shy';
 
 const PLAIN_INPUTS = [
@@ -145,7 +145,9 @@ function syncMarkers(editor) {
 function onPlainKeydown(ev) {
 	if (!isShyShortcut(ev)) return;
 	const input = ev.target;
-	if (!input.matches?.(PLAIN_INPUTS)) return;
+	if (!input.matches?.(PLAIN_INPUTS) || input.readOnly || input.disabled) {
+		return;
+	}
 
 	ev.preventDefault();
 	ev.stopPropagation();
@@ -153,7 +155,12 @@ function onPlainKeydown(ev) {
 	input.focus();
 	// insertText keeps the undo history of the input
 	if (!document.execCommand('insertText', false, SHY)) {
-		input.setRangeText(SHY, input.selectionStart, input.selectionEnd, 'end');
+		input.setRangeText(
+			SHY,
+			input.selectionStart,
+			input.selectionEnd,
+			'end',
+		);
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 	}
 }
@@ -161,16 +168,30 @@ function onPlainKeydown(ev) {
 // inputs can't style single characters, so a layer above the input repeats
 // its text invisibly and only shows the markers
 function initPlain(input) {
-	if (input._mleShy) return;
-	input._mleShy = true;
+	// an input that comes back (e.g. a moved matrix block) is drawn again
+	if (input._mleShy) return input._mleShy();
 
 	let overlay = null;
 	let inner = null;
+	let timer = null;
+	let rendered = '';
+
+	// what the overlay depends on: value, size and position of the input
+	const state = () =>
+		[
+			input.value,
+			input.offsetWidth,
+			input.offsetHeight,
+			input.offsetTop,
+			input.offsetLeft,
+		].join('|');
 
 	const update = () => {
 		const value = input.value;
 		if (!value.includes(SHY)) {
 			if (overlay) overlay.hidden = true;
+			clearInterval(timer);
+			timer = null;
 			return;
 		}
 
@@ -183,6 +204,12 @@ function initPlain(input) {
 			input.insertAdjacentElement('afterend', overlay);
 		}
 		overlay.hidden = false;
+
+		// other scripts (e.g. ai buttons) set the value without an input
+		// event and tabs or slideouts change the size, so check while
+		// there are markers to show
+		if (!timer) timer = setInterval(check, 300);
+		rendered = state();
 
 		const parent = overlay.offsetParent ?? input.parentElement;
 		if (getComputedStyle(parent).position === 'static') {
@@ -198,7 +225,9 @@ function initPlain(input) {
 		const isArea = input.tagName === 'TEXTAREA';
 		inner.style.whiteSpace = isArea ? 'pre-wrap' : 'pre';
 		// a textarea wraps inside its content box, minus the scrollbar
-		inner.style.width = isArea ? input.clientWidth - padX(input) + 'px' : '';
+		inner.style.width = isArea
+			? input.clientWidth - padX(input) + 'px'
+			: '';
 
 		inner.replaceChildren(
 			...value.split(SHY).flatMap((part, i) => {
@@ -218,6 +247,17 @@ function initPlain(input) {
 		scroll();
 	};
 
+	const check = () => {
+		if (!input.isConnected) {
+			clearInterval(timer);
+			timer = null;
+			overlay.remove();
+			overlay = null;
+			return;
+		}
+		if (state() !== rendered) update();
+	};
+
 	const scroll = () => {
 		if (!inner) return;
 		inner.style.transform = `translate(${-input.scrollLeft}px, ${-input.scrollTop}px)`;
@@ -230,8 +270,8 @@ function initPlain(input) {
 	// the caret moving can scroll a single line input
 	input.addEventListener('keyup', scroll);
 	input.addEventListener('select', scroll);
-	new ResizeObserver(update).observe(input);
 
+	input._mleShy = update;
 	update();
 }
 
