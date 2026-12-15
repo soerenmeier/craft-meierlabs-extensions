@@ -1,6 +1,6 @@
 # Release Notes for Meier Labs Extensions
 
-## Unreleased
+## 1.4.0 - 2026-12-15
 
 - add the `softHyphens` setting: Ctrl+Shift+- inserts a soft hyphen in titles, plain text and CKEditor fields, and existing soft hyphens get a small pink mark under the line while editing. Only the plain U+00AD character is stored, the mark is never part of the value
 - with `softHyphens` on, slugs generated from a title ignore its soft hyphens (`donaudampf` instead of `donau-dampf`), in the CP and on save
