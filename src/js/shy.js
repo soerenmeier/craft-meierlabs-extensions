@@ -87,7 +87,8 @@ function initEditor(editor) {
 	editor.editing.view.document.on(
 		'keydown',
 		(evt, data) => {
-			if (!isShyShortcut(data.domEvent)) return;
+			// fields the user can't edit stay as they are
+			if (!isShyShortcut(data.domEvent) || editor.isReadOnly) return;
 			data.preventDefault();
 			evt.stop();
 
@@ -95,8 +96,10 @@ function initEditor(editor) {
 				const selection = model.document.selection;
 				const found = shyRangesAround(model, selection);
 				if (found.length) {
-					// backwards, so the earlier ranges stay valid
-					found.reverse().forEach(r => writer.remove(r));
+					// from the end, so the other ranges stay valid
+					found
+						.sort((a, b) => (a.start.isAfter(b.start) ? -1 : 1))
+						.forEach(r => writer.remove(r));
 					return;
 				}
 
